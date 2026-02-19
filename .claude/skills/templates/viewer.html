@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Algorithmic Art Viewer</title>
+
+    <!-- p5.js from CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+
+    <!-- Fonts - Anthropic branding -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Lora:ital@0;1&display=swap" rel="stylesheet">
+
+    <style>
+        /* ============================================
+           FIXED STYLES - DO NOT MODIFY
+           These define the Anthropic branding and layout
+           ============================================ */
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #faf9f7 0%, #f5f3f0 100%);
+            min-height: 100vh;
+            color: #1a1a1a;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            border-bottom: 1px solid #e8e5e1;
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-family: 'Lora', serif;
+            font-size: 1.5rem;
+            font-weight: 400;
+            color: #1a1a1a;
+        }
+
+        .header .subtitle {
+            font-size: 0.875rem;
+            color: #6b6b6b;
+            margin-left: 12px;
+        }
+
+        /* Main layout */
+        .main-container {
+            display: flex;
+            height: calc(100vh - 65px);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background: white;
+            border-right: 1px solid #e8e5e1;
+            padding: 20px;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+
+        .sidebar-section {
+            margin-bottom: 24px;
+        }
+
+        .sidebar-section h3 {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #6b6b6b;
+            margin-bottom: 12px;
+        }
+
+        /* Control groups */
+        .control-group {
+            margin-bottom: 16px;
+        }
+
+        .control-group label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #1a1a1a;
+            margin-bottom: 6px;
+        }
+
+        .control-group input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #e8e5e1;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #d97706;
+            cursor: pointer;
+            border: 2px solid white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+
+        .control-group input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #d97706;
+            cursor: pointer;
+            border: 2px solid white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+
+        .value-display {
+            display: inline-block;
+            font-size: 0.75rem;
+            color: #6b6b6b;
+            margin-top: 4px;
+        }
+
+        /* Seed controls */
+        .seed-display {
+            font-family: 'Courier New', monospace;
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #d97706;
+            margin-bottom: 12px;
+        }
+
+        .seed-buttons {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .seed-buttons button {
+            flex: 1;
+            padding: 8px 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            border: 1px solid #e8e5e1;
+            background: white;
+            color: #1a1a1a;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .seed-buttons button:hover {
+            background: #faf9f7;
+            border-color: #d97706;
+        }
+
+        .seed-jump {
+            display: flex;
+            gap: 8px;
+        }
+
+        .seed-jump input {
+            flex: 1;
+            padding: 8px 12px;
+            font-size: 0.875rem;
+            border: 1px solid #e8e5e1;
+            border-radius: 6px;
+            outline: none;
+        }
+
+        .seed-jump input:focus {
+            border-color: #d97706;
+        }
+
+        .seed-jump button {
+            padding: 8px 16px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            background: #d97706;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+
+        .seed-jump button:hover {
+            background: #b45309;
+        }
+
+        /* Color pickers */
+        .color-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .color-row input[type="color"] {
+            width: 40px;
+            height: 40px;
+            border: 2px solid #e8e5e1;
+            border-radius: 8px;
+            cursor: pointer;
+            padding: 2px;
+        }
+
+        .color-row span {
+            font-size: 0.875rem;
+            color: #1a1a1a;
+        }
+
+        /* Action buttons */
+        .action-button {
+            width: 100%;
+            padding: 12px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            margin-bottom: 8px;
+        }
+
+        .action-button.primary {
+            background: #d97706;
+            color: white;
+            border: none;
+        }
+
+        .action-button.primary:hover {
+            background: #b45309;
+        }
+
+        .action-button.secondary {
+            background: white;
+            color: #1a1a1a;
+            border: 1px solid #e8e5e1;
+        }
+
+        .action-button.secondary:hover {
+            background: #faf9f7;
+            border-color: #d97706;
+        }
+
+        /* Canvas area */
+        .canvas-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: linear-gradient(135deg, #faf9f7 0%, #f0ede8 100%);
+        }
+
+        .canvas-wrapper {
+            background: white;
+            padding: 16px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+        }
+
+        #defaultCanvas0 {
+            display: block;
+            border-radius: 4px;
+        }
+
+        /* ============================================
+           END FIXED STYLES
+           ============================================ */
+    </style>
+</head>
+<body>
+    <!-- ============================================
+         FIXED HEADER - DO NOT MODIFY
+         ============================================ -->
+    <div class="header">
+        <div style="display: flex; align-items: baseline;">
+            <!-- VARIABLE: Update the title for each artwork -->
+            <h1>Algorithmic Art</h1>
+            <span class="subtitle">Interactive Generative Art</span>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <!-- ============================================
+             SIDEBAR - MOSTLY FIXED STRUCTURE
+             ============================================ -->
+        <div class="sidebar">
+
+            <!-- ============================================
+                 FIXED: SEED SECTION - DO NOT MODIFY
+                 ============================================ -->
+            <div class="sidebar-section">
+                <h3>Seed</h3>
+                <div class="seed-display" id="seed-display">Seed: 1</div>
+                <div class="seed-buttons">
+                    <button onclick="prevSeed()">Prev</button>
+                    <button onclick="nextSeed()">Next</button>
+                    <button onclick="randomSeed_()">Random</button>
+                </div>
+                <div class="seed-jump">
+                    <input type="number" id="seed-input" placeholder="Enter seed..." min="1">
+                    <button onclick="jumpToSeed()">Go</button>
+                </div>
+            </div>
+            <!-- END FIXED: SEED SECTION -->
+
+            <!-- ============================================
+                 VARIABLE: PARAMETERS SECTION
+                 Replace these controls with your artwork's parameters
+                 ============================================ -->
+            <div class="sidebar-section">
+                <h3>Parameters</h3>
+
+                <!-- Example parameter - REPLACE with your parameters -->
+                <div class="control-group">
+                    <label>Particle Count</label>
+                    <input type="range" id="particleCount" min="100" max="5000" step="100" value="1000" oninput="updateParam('particleCount', this.value)">
+                    <span class="value-display" id="particleCount-value">1000</span>
+                </div>
+
+                <!-- Example parameter - REPLACE with your parameters -->
+                <div class="control-group">
+                    <label>Noise Scale</label>
+                    <input type="range" id="noiseScale" min="0.001" max="0.01" step="0.001" value="0.005" oninput="updateParam('noiseScale', this.value)">
+                    <span class="value-display" id="noiseScale-value">0.005</span>
+                </div>
+
+                <!-- Add more control-group divs for additional parameters -->
+
+            </div>
+            <!-- END VARIABLE: PARAMETERS SECTION -->
+
+            <!-- ============================================
+                 OPTIONAL/VARIABLE: COLORS SECTION
+                 Include if your artwork needs color controls
+                 Delete this section if using fixed colors
+                 ============================================ -->
+            <div class="sidebar-section">
+                <h3>Colors</h3>
+
+                <!-- Example color picker - REPLACE or REMOVE -->
+                <div class="color-row">
+                    <input type="color" id="bgColor" value="#faf9f7" onchange="updateColor('bgColor', this.value)">
+                    <span>Background</span>
+                </div>
+
+                <!-- Example color picker - REPLACE or REMOVE -->
+                <div class="color-row">
+                    <input type="color" id="particleColor" value="#d97706" onchange="updateColor('particleColor', this.value)">
+                    <span>Particles</span>
+                </div>
+
+            </div>
+            <!-- END OPTIONAL: COLORS SECTION -->
+
+            <!-- ============================================
+                 FIXED: ACTIONS SECTION - DO NOT MODIFY
+                 ============================================ -->
+            <div class="sidebar-section">
+                <h3>Actions</h3>
+                <button class="action-button primary" onclick="regenerate()">Regenerate</button>
+                <button class="action-button secondary" onclick="resetParams()">Reset</button>
+                <button class="action-button secondary" onclick="downloadPNG()">Download PNG</button>
+            </div>
+            <!-- END FIXED: ACTIONS SECTION -->
+
+        </div>
+
+        <!-- ============================================
+             FIXED: CANVAS CONTAINER - DO NOT MODIFY
+             ============================================ -->
+        <div class="canvas-container">
+            <div class="canvas-wrapper" id="canvas-wrapper">
+                <!-- p5.js canvas renders here -->
+            </div>
+        </div>
+        <!-- END FIXED: CANVAS CONTAINER -->
+
+    </div>
+
+    <script>
+        // ============================================
+        // VARIABLE: PARAMETERS OBJECT
+        // Define your artwork's parameters here
+        // ============================================
+
+        let params = {
+            seed: 1,
+            // REPLACE these example parameters with your own:
+            particleCount: 1000,
+            noiseScale: 0.005,
+            bgColor: '#faf9f7',
+            particleColor: '#d97706'
+        };
+
+        // Store default values for reset
+        const defaultParams = { ...params };
+
+        // ============================================
+        // FIXED: SEED CONTROL FUNCTIONS - DO NOT MODIFY
+        // ============================================
+
+        function updateSeedDisplay() {
+            document.getElementById('seed-display').textContent = `Seed: ${params.seed}`;
+        }
+
+        function prevSeed() {
+            if (params.seed > 1) {
+                params.seed--;
+                updateSeedDisplay();
+                regenerate();
+            }
+        }
+
+        function nextSeed() {
+            params.seed++;
+            updateSeedDisplay();
+            regenerate();
+        }
+
+        function randomSeed_() {
+            params.seed = Math.floor(Math.random() * 99999) + 1;
+            updateSeedDisplay();
+            regenerate();
+        }
+
+        function jumpToSeed() {
+            const input = document.getElementById('seed-input');
+            const newSeed = parseInt(input.value);
+            if (newSeed && newSeed > 0) {
+                params.seed = newSeed;
+                updateSeedDisplay();
+                regenerate();
+                input.value = '';
+            }
+        }
+
+        // ============================================
+        // VARIABLE: PARAMETER UPDATE FUNCTIONS
+        // Modify these to match your parameters
+        // ============================================
+
+        function updateParam(param, value) {
+            // Update the parameter value
+            params[param] = parseFloat(value);
+
+            // Update the display
+            const display = document.getElementById(`${param}-value`);
+            if (display) {
+                display.textContent = value;
+            }
+
+            // Regenerate with new parameter
+            regenerate();
+        }
+
+        function updateColor(param, value) {
+            params[param] = value;
+            regenerate();
+        }
+
+        function resetParams() {
+            // Reset all parameters to defaults
+            Object.assign(params, defaultParams);
+
+            // Update all UI controls
+            // MODIFY: Update these to match your parameter IDs
+            document.getElementById('particleCount').value = params.particleCount;
+            document.getElementById('particleCount-value').textContent = params.particleCount;
+            document.getElementById('noiseScale').value = params.noiseScale;
+            document.getElementById('noiseScale-value').textContent = params.noiseScale;
+            document.getElementById('bgColor').value = params.bgColor;
+            document.getElementById('particleColor').value = params.particleColor;
+
+            updateSeedDisplay();
+            regenerate();
+        }
+
+        // ============================================
+        // FIXED: DOWNLOAD FUNCTION - DO NOT MODIFY
+        // ============================================
+
+        function downloadPNG() {
+            saveCanvas(`algorithmic-art-seed-${params.seed}`, 'png');
+        }
+
+        // ============================================
+        // FIXED: REGENERATE FUNCTION - DO NOT MODIFY
+        // ============================================
+
+        function regenerate() {
+            // Clear and redraw with current parameters
+            clear();
+            randomSeed(params.seed);
+            noiseSeed(params.seed);
+            initializeArt();
+            drawArt();
+        }
+
+        // ============================================
+        // VARIABLE: P5.JS ALGORITHM
+        // Replace everything below with your generative algorithm
+        // ============================================
+
+        // Example particles array - REPLACE with your algorithm's state
+        let particles = [];
+
+        function setup() {
+            // Create canvas inside the wrapper
+            let canvas = createCanvas(800, 800);
+            canvas.parent('canvas-wrapper');
+
+            // Initialize with seed
+            randomSeed(params.seed);
+            noiseSeed(params.seed);
+
+            // Initialize your algorithm
+            initializeArt();
+            drawArt();
+
+            // Use noLoop() for static art, remove for animated
+            noLoop();
+        }
+
+        function initializeArt() {
+            // REPLACE: Initialize your algorithm's state
+            particles = [];
+            for (let i = 0; i < params.particleCount; i++) {
+                particles.push({
+                    x: random(width),
+                    y: random(height),
+                    vx: 0,
+                    vy: 0
+                });
+            }
+        }
+
+        function drawArt() {
+            // REPLACE: Your generative algorithm
+            background(params.bgColor);
+
+            // Example: Simple flow field visualization
+            stroke(params.particleColor);
+            strokeWeight(1);
+
+            for (let p of particles) {
+                // Update particle based on noise field
+                let angle = noise(p.x * params.noiseScale, p.y * params.noiseScale) * TWO_PI * 2;
+                p.vx = cos(angle);
+                p.vy = sin(angle);
+
+                // Draw line from old position
+                let oldX = p.x;
+                let oldY = p.y;
+
+                // Move particle
+                p.x += p.vx * 2;
+                p.y += p.vy * 2;
+
+                // Draw the trail
+                line(oldX, oldY, p.x, p.y);
+
+                // Wrap around edges
+                if (p.x < 0) p.x = width;
+                if (p.x > width) p.x = 0;
+                if (p.y < 0) p.y = height;
+                if (p.y > height) p.y = 0;
+            }
+        }
+
+        // For animated art, use draw() instead:
+        // function draw() {
+        //     drawArt();
+        // }
+
+        // ============================================
+        // END VARIABLE: P5.JS ALGORITHM
+        // ============================================
+    </script>
+</body>
+</html>
